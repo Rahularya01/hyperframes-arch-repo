@@ -1,4 +1,4 @@
-# Maintainer: Rahul Arya <rahularya@example.com>
+# Maintainer: Rahul Arya <aryarahul819@gmail.com>
 pkgname=hyperframes-studio-bin
 pkgver=0.1.0+b1759
 pkgrel=1
