@@ -1,6 +1,6 @@
 # Maintainer: Rahul Arya <aryarahul819@gmail.com>
 pkgname=hyperframes-studio-bin
-pkgver=0.1.0+b1759
+pkgver=0.1.0.1759
 pkgrel=1
 pkgdesc="HyperFrames Studio desktop app - AI video editor (binary release)"
 arch=('x86_64')

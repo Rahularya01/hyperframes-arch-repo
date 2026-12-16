@@ -1,6 +1,6 @@
 pkgbase = hyperframes-studio-bin
 	pkgdesc = HyperFrames Studio desktop app - AI video editor (binary release)
-	pkgver = 0.1.0+b1759
+	pkgver = 0.1.0.1759
 	pkgrel = 1
 	url = https://hyperframes.studio
 	arch = x86_64
@@ -41,7 +41,7 @@ pkgbase = hyperframes-studio-bin
 	depends = xdg-utils
 	optdepends = libayatana-appindicator: system tray icon
 	optdepends = apparmor: confinement profile
-	provides = hyperframes-studio=0.1.0+b1759
+	provides = hyperframes-studio=0.1.0.1759
 	conflicts = hyperframes-studio
 	options = !strip
 	options = !debug

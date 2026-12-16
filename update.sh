@@ -23,7 +23,7 @@ if [[ "$old_build" == "$build" ]]; then
 fi
 
 sed -i -E \
-  -e "s/^pkgver=.*/pkgver=0.1.0+b${build}/" \
+  -e "s/^pkgver=.*/pkgver=0.1.0.${build}/" \
   -e "s/^_build=.*/_build=${build}/" \
   -e "s/^sha256sums_x86_64=.*/sha256sums_x86_64=('${sha}')/" \
   PKGBUILD
