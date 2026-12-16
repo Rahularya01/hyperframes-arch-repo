@@ -1,0 +1,81 @@
+name: Build and publish pacman repository
+
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --user root
+    steps:
+      - name: Install tools
+        run: |
+          pacman -Syu --noconfirm --needed git github-cli libarchive
+
+      - name: Check out package repository
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git clone "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" .
+
+      - name: Check upstream for a new build
+        id: update
+        run: |
+          ./update.sh
+          if git diff --quiet -- PKGBUILD .SRCINFO; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add PKGBUILD .SRCINFO
+            git commit -m "Update to $(sed -n 's/^pkgver=//p' PKGBUILD)"
+            git push
+          fi
+
+      - name: Build package
+        run: |
+          useradd -m builder
+          chown -R builder:builder .
+          su builder -c 'makepkg --noconfirm --nodeps --force'
+
+      - name: Create pacman repository database
+        run: |
+          mkdir -p repo
+          cp -- *.pkg.tar.zst repo/
+          cd repo
+          repo-add --nocolor --quiet hyperframes.db.tar.gz ./*.pkg.tar.zst
+          # pacman requests <repo>.db; repo-add creates a symlink to the archive.
+          cp --remove-destination hyperframes.db.tar.gz hyperframes.db
+          # Remove the versioned package left over from older uploads.
+          ls -1
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view rolling >/dev/null 2>&1 || \
+            gh release create rolling --title "Rolling pacman repository" \
+              --notes "Auto-updated pacman repository for hyperframes-studio-bin. Add it to /etc/pacman.conf."
+          # Keep only the current db and package as assets.
+          for asset in $(gh release view rolling --json assets --jq '.assets[].name'); do
+            if [[ "$asset" != "hyperframes.db" && "$asset" != *.pkg.tar.zst ]]; then
+              gh release delete-asset rolling "$asset" --yes
+            fi
+          done
+          # Delete stale package versions.
+          for asset in $(gh release view rolling --json assets --jq '.assets[].name' | grep '\.pkg\.tar\.zst$' || true); do
+            if [[ ! -f "repo/$asset" ]]; then
+              gh release delete-asset rolling "$asset" --yes
+            fi
+          done
+          gh release upload rolling repo/hyperframes.db --clobber
+          gh release upload rolling repo/*.pkg.tar.zst --clobber
